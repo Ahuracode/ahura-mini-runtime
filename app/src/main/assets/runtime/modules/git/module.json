@@ -1,0 +1,31 @@
+{
+  "id": "git",
+  "name": "Git (minimal)",
+  "bundled": false,
+  "description": "A Bionic-linked git build (e.g. libgit2-based or a reduced git) for local version control in the workspace.",
+  "nativeLibs": [
+    {
+      "lib": "libahura_module_git.so",
+      "executable": true,
+      "argv0": "git",
+      "invocation": [
+        "init",
+        "status",
+        "add",
+        "commit",
+        "log",
+        "diff"
+      ]
+    }
+  ],
+  "applets": [
+    "git"
+  ],
+  "removable": true,
+  "install": "Ship as libahura_module_git.so in jniLibs/arm64-v8a. Needs a shell script interpreter for hooks; keep hooks disabled.",
+  "limits": [
+    "No network transport (https) unless curl/openssl are also added.",
+    "Binary size and build complexity are high for a minimal core."
+  ],
+  "notes": "Design only. Not built or shipped."
+}

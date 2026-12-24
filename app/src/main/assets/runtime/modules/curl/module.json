@@ -1,0 +1,29 @@
+{
+  "id": "curl",
+  "name": "curl",
+  "bundled": false,
+  "description": "HTTP client for downloads and API calls from the workspace.",
+  "nativeLibs": [
+    {
+      "lib": "libahura_module_curl.so",
+      "executable": true,
+      "argv0": "curl",
+      "invocation": [
+        "-fsSL",
+        "-o",
+        "<file>",
+        "<url>"
+      ]
+    }
+  ],
+  "applets": [
+    "curl"
+  ],
+  "removable": true,
+  "install": "Ship as libahura_module_curl.so in jniLibs/arm64-v8a linked against Bionic libc, libssl/libcrypto (also native libs) or built without TLS.",
+  "limits": [
+    "Adds TLS libraries unless built without HTTPS.",
+    "Network access needs the INTERNET permission, which the core APK does not request."
+  ],
+  "notes": "Design only. Not built or shipped."
+}

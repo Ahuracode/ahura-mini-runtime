@@ -1,0 +1,26 @@
+{
+  "id": "sqlite",
+  "name": "SQLite CLI",
+  "bundled": false,
+  "description": "sqlite3 command-line shell and library for local databases.",
+  "nativeLibs": [
+    {
+      "lib": "libahura_module_sqlite.so",
+      "executable": true,
+      "argv0": "sqlite3",
+      "invocation": [
+        "<file.db>",
+        "<sql>"
+      ]
+    }
+  ],
+  "applets": [
+    "sqlite3"
+  ],
+  "removable": true,
+  "install": "Ship as libahura_module_sqlite.so in jniLibs/arm64-v8a (amalgamation build, -DSQLITE_OMIT_LOAD_EXTENSION).",
+  "limits": [
+    "Loadable extensions are disabled for safety."
+  ],
+  "notes": "Design only. Not built or shipped."
+}

@@ -1,0 +1,11 @@
+{
+  "maxOutputBytes": 262144,
+  "maxConcurrent": 4,
+  "defaultTimeoutMs": 30000,
+  "maxTimeoutMs": 600000,
+  "killGraceMs": 300,
+  "maxScriptBytes": 32768,
+  "logMaxBytes": 262144,
+  "agentToolMaxLines": 2000,
+  "agentToolMaxBytes": 51200
+}

@@ -1,0 +1,29 @@
+{
+  "id": "python",
+  "name": "Python 3",
+  "bundled": false,
+  "description": "CPython 3 interpreter (static or Bionic-linked build) for scripts and small tools.",
+  "nativeLibs": [
+    {
+      "lib": "libahura_module_python.so",
+      "executable": true,
+      "argv0": "python3",
+      "invocation": [
+        "--version",
+        "-c",
+        "<code>",
+        "<script.py>"
+      ]
+    }
+  ],
+  "applets": [
+    "python3"
+  ],
+  "removable": true,
+  "install": "Ship the interpreter as libahura_module_python.so in jniLibs/arm64-v8a (extractNativeLibs=true) and add its bin symlink to .bin like BusyBox. Never download an ELF into the workspace and run it.",
+  "limits": [
+    "Adds a large native library to the APK; keep it out of the core.",
+    "No C extension modules unless they are also packaged as native libs."
+  ],
+  "notes": "Design only. Not built or shipped."
+}

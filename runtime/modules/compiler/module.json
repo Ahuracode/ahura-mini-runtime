@@ -1,0 +1,29 @@
+{
+  "id": "compiler",
+  "name": "C compiler (optional)",
+  "bundled": false,
+  "description": "A small C compiler toolchain (e.g. TinyCC or a cross-built clang/lld) for building small native helpers in the workspace.",
+  "nativeLibs": [
+    {
+      "lib": "libahura_module_tcc.so",
+      "executable": true,
+      "argv0": "tcc",
+      "invocation": [
+        "-run",
+        "<file.c>",
+        "-o",
+        "<output>"
+      ]
+    }
+  ],
+  "applets": [
+    "tcc"
+  ],
+  "removable": true,
+  "install": "Ship as libahura_module_tcc.so in jniLibs/arm64-v8a. IMPORTANT: Android 10+ blocks executing files written to the workspace, so a compiler module can only build libraries or objects, or the produced executables must be run through the compiler (tcc -run) or packaged as native libs. Do not try to bypass W^X.",
+  "limits": [
+    "Produced ELF executables in the workspace cannot be executed on Android 10+ (W^X).",
+    "Object files and static/shared libraries are still useful (for example with a module that loads them)."
+  ],
+  "notes": "Design only. Not built or shipped."
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ahura Mini Runtime</string>
+    <string name="channel_tasks">Runtime tasks</string>
+    <string name="channel_tasks_desc">Shows a running long task started by Ahura Mini Runtime</string>
+</resources>

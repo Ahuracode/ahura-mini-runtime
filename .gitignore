@@ -1,0 +1,20 @@
+# Gradle / Android build output
+.gradle/
+build/
+app/build/
+*/build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# Runtime build cache and intermediate build products
+runtime/.cache/
+runtime/out/
+
+# Host test build outputs
+native/host/build/
+
+# OS noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,76 @@
+# BusyBox config symbols required for the runtime core.
+# Every entry must end up as CONFIG_<symbol>=y in the generated .config.
+# One symbol per line; lines starting with # are comments.
+#
+# --- shell (BusyBox ash) ---
+ASH
+ASH_OPTIMIZE_FOR_SIZE
+ASH_ECHO
+ASH_PRINTF
+ASH_TEST
+ASH_JOB_CONTROL
+ASH_SLEEP
+ASH_EXPAND_PRMT
+SH_IS_ASH
+#
+# --- the 29 requested applets ---
+LS
+CP
+MV
+RM
+MKDIR
+RMDIR
+CAT
+GREP
+SED
+AWK
+FIND
+XARGS
+TAR
+GZIP
+HEAD
+TAIL
+SORT
+UNIQ
+WC
+CHMOD
+DATE
+ENV
+PRINTF
+PWD
+READLINK
+LN
+TOUCH
+DU
+DF
+PS
+#
+# --- one extra applet: sleep (timeout tests and scripts that need a delay) ---
+SLEEP
+#
+# --- small feature switches that make the applets usable (no extra applets) ---
+FEATURE_LS_FILETYPES
+FEATURE_LS_FOLLOWLINKS
+FEATURE_LS_RECURSIVE
+FEATURE_LS_TIMESTAMPS
+FEATURE_LS_USERNAME
+FEATURE_LS_SORTFILES
+FEATURE_FIND_TYPE
+FEATURE_FIND_MAXDEPTH
+FEATURE_FIND_NOT
+FEATURE_FIND_PRINT0
+FEATURE_TAR_CREATE
+FEATURE_GZIP_DECOMPRESS
+FEATURE_SORT_BIG
+FEATURE_FANCY_HEAD
+FEATURE_FANCY_TAIL
+FEATURE_FANCY_HEAD
+
+# busybox meta applet: makes "busybox --list", "busybox --help" and "busybox <applet>" work
+BUSYBOX
+ASH_INTERNAL_GLOB
+FEATURE_GREP_CONTEXT
+FEATURE_FANCY_SLEEP
+FEATURE_SH_MATH
+ASH_GETOPTS
+FEATURE_SEAMLESS_GZ
