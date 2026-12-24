@@ -1,0 +1,7 @@
+{
+  "abi": "arm64-v8a",
+  "minApi": 26,
+  "busybox": { "file": "libahura_busybox.so", "bytes": 174048, "sha256": "48279098f1166b35f67746eb96c2393b102502f48d5590411db690c926200d41" },
+  "jniHelper": { "file": "libahura_proc.so", "bytes": 11072, "sha256": "d3975ce45667d1ed066f4d90a1ff66c136a52b60958e1a4051bc44b9f7b60153" },
+  "totalNativeBytes": 185120
+}

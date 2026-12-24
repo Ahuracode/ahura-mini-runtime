@@ -1,5 +1,6 @@
 ash
 awk
+busybox
 cat
 chmod
 cp

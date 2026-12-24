@@ -1,0 +1,14 @@
+{
+  "mode": "android",
+  "abi": "arm64-v8a",
+  "busyboxVersion": "1.36.1",
+  "minApi": 26,
+  "source": "https://busybox.net/downloads/busybox-1.36.1.tar.bz2",
+  "binary": "runtime/out/arm64-v8a/busybox",
+  "packagedAs": "app/src/main/jniLibs/arm64-v8a/libahura_busybox.so",
+  "binaryBytes": 174048,
+  "sha256": "48279098f1166b35f67746eb96c2393b102502f48d5590411db690c926200d41",
+  "stripped": true,
+  "linkage": "dynamic (Android Bionic /system/bin/linker64)",
+  "maxPageSize": 16384
+}

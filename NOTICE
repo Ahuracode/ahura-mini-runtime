@@ -1,0 +1,37 @@
+Ahura Mini Runtime - third-party notice
+========================================
+
+BusyBox 1.36.1 (https://busybox.net/)
+-------------------------------------
+The file libahura_busybox.so (app/src/main/jniLibs/arm64-v8a/libahura_busybox.so and
+inside the APKs under lib/arm64-v8a/) is BusyBox 1.36.1, built from the unmodified
+upstream source with the minimal configuration in runtime/busybox/config.fragment.
+
+BusyBox is licensed under the GNU General Public License, version 2 (GPL-2.0).
+See https://busybox.net/license.html and the LICENSE file in the BusyBox source
+tarball (https://busybox.net/downloads/busybox-1.36.1.tar.bz2) for the full terms.
+
+Because the APK distributes a BusyBox binary, distributing the APK comes with the
+GPL-2.0 obligations for BusyBox: make the corresponding source available and state
+the license. The corresponding source is the upstream BusyBox 1.36.1 tarball plus the
+configuration fragment and the build script in this repository (scripts/build-busybox.sh),
+which contains no patches to BusyBox itself.
+
+AndroidX libraries
+------------------
+androidx.work:work-runtime:2.9.1 and the AndroidX test libraries are licensed under the
+Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+Kotlin standard library
+-----------------------
+Licensed under the Apache License 2.0.
+
+Our own code
+------------
+The Kotlin, C, shell and build code written for this project is licensed under the MIT
+License (see LICENSE).
+
+Optional modules (not shipped)
+------------------------------
+Python (PSF License), Git (GPL-2.0), Curl (curl license), SQLite (public domain),
+TinyCC (LGPL-2.1). None of them are included in this repository or in the APKs.

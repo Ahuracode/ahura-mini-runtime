@@ -1,0 +1,34 @@
+
+Elf file type is DYN (Shared object file)
+Entry point 0xad5c
+There are 11 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000268 0x000268 R   0x8
+  INTERP         0x0002a8 0x00000000000002a8 0x00000000000002a8 0x000015 0x000015 R   0x1
+      [Requesting program interpreter: /system/bin/linker64]
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x006d5c 0x006d5c R   0x4000
+  LOAD           0x006d5c 0x000000000000ad5c 0x000000000000ad5c 0x022634 0x022634 R E 0x4000
+  LOAD           0x029390 0x0000000000031390 0x0000000000031390 0x000d20 0x001c70 RW  0x4000
+  LOAD           0x02a0b0 0x00000000000360b0 0x00000000000360b0 0x000048 0x000698 RW  0x4000
+  DYNAMIC        0x029940 0x0000000000031940 0x0000000000031940 0x000160 0x000160 RW  0x8
+  GNU_RELRO      0x029390 0x0000000000031390 0x0000000000031390 0x000d20 0x001c70 R   0x1
+  GNU_EH_FRAME   0x006c84 0x0000000000006c84 0x0000000000006c84 0x000034 0x000034 R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  NOTE           0x0002c0 0x00000000000002c0 0x00000000000002c0 0x0000bc 0x0000bc R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .interp 
+   02     .interp .note.android.ident .note.gnu.build-id .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .eh_frame_hdr .eh_frame 
+   03     .text .plt 
+   04     .data.rel.ro .dynamic .got .got.plt .relro_padding 
+   05     .data .bss 
+   06     .dynamic 
+   07     .data.rel.ro .dynamic .got .got.plt .relro_padding 
+   08     .eh_frame_hdr 
+   09     
+   10     .note.android.ident .note.gnu.build-id 
+   None   .shstrtab 
