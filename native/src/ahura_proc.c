@@ -118,6 +118,8 @@ static int ahura_spawn_core(const char *path, char *const argv[], char *const en
     close(out_pipe[1]);
     close(err_pipe[1]);
     exec_pipe[1] = -1;
+    out_pipe[1] = -1;
+    err_pipe[1] = -1;
 
     int child_err = 0;
     ssize_t n;
@@ -219,34 +221,42 @@ Java_com_ahura_miniruntime_executor_NativeProcess_spawn(JNIEnv *env, jclass cls,
         goto cleanup;
     }
 
+    /* From here the child is alive and res.out_fd/res.err_fd are owned by this call.
+       On any later failure we must close the fds and kill+reap the child, otherwise we
+       leak descriptors and leave a zombie/runaway process. */
+    #define FAIL_SPAWN()                                                              \
+        do {                                                                          \
+            if (res.out_fd >= 0) close(res.out_fd);                                   \
+            if (res.err_fd >= 0) close(res.err_fd);                                   \
+            if (res.pid > 0) { kill(-res.pid, SIGKILL);                               \
+                               int _st; while (waitpid(res.pid, &_st, 0) < 0 && errno == EINTR) {} } \
+            goto cleanup;                                                             \
+        } while (0)
+
     jclass int_class = (*env)->FindClass(env, "java/lang/Integer");
     jclass fd_class = (*env)->FindClass(env, "java/io/FileDescriptor");
-    if (int_class == NULL || fd_class == NULL) goto cleanup; /* exception pending */
+    if (int_class == NULL || fd_class == NULL) FAIL_SPAWN(); /* exception pending */
 
     jmethodID int_value_of = (*env)->GetStaticMethodID(env, int_class, "valueOf", "(I)Ljava/lang/Integer;");
     jmethodID fd_ctor = (*env)->GetMethodID(env, fd_class, "<init>", "()V");
     jfieldID fd_field = (*env)->GetFieldID(env, fd_class, "fd", "I");
-    if (int_value_of == NULL || fd_ctor == NULL || fd_field == NULL) goto cleanup;
+    if (int_value_of == NULL || fd_ctor == NULL || fd_field == NULL) FAIL_SPAWN();
 
     jobject pid_obj = (*env)->CallStaticObjectMethod(env, int_class, int_value_of, (jint)res.pid);
     jobject out_fd = (*env)->NewObject(env, fd_class, fd_ctor);
     jobject err_fd = (*env)->NewObject(env, fd_class, fd_ctor);
-    if (pid_obj == NULL || out_fd == NULL || err_fd == NULL) {
-        if (res.out_fd >= 0) close(res.out_fd);
-        if (res.err_fd >= 0) close(res.err_fd);
-        kill(-res.pid, SIGKILL);
-        goto cleanup;
-    }
+    if (pid_obj == NULL || out_fd == NULL || err_fd == NULL) FAIL_SPAWN();
     (*env)->SetIntField(env, out_fd, fd_field, res.out_fd);
     (*env)->SetIntField(env, err_fd, fd_field, res.err_fd);
 
     jclass object_class = (*env)->FindClass(env, "java/lang/Object");
     result = (*env)->NewObjectArray(env, 3, object_class, NULL);
-    if (result != NULL) {
-        (*env)->SetObjectArrayElement(env, result, 0, pid_obj);
-        (*env)->SetObjectArrayElement(env, result, 1, out_fd);
-        (*env)->SetObjectArrayElement(env, result, 2, err_fd);
-    }
+    if (result == NULL) FAIL_SPAWN();
+    (*env)->SetObjectArrayElement(env, result, 0, pid_obj);
+    (*env)->SetObjectArrayElement(env, result, 1, out_fd);
+    (*env)->SetObjectArrayElement(env, result, 2, err_fd);
+
+    #undef FAIL_SPAWN
 
 cleanup:
     free(path);

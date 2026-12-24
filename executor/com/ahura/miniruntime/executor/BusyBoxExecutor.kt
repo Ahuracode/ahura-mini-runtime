@@ -6,8 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.jvm.Volatile
 
 /**
  * Runs BusyBox applets and BusyBox ash scripts directly on the Android kernel.
@@ -98,7 +98,7 @@ class BusyBoxExecutor(
             return FailedHandle(failure(e.message ?: "invalid working directory", 126), listener)
         }
         val envp = try {
-            environment.buildEnvironment(extraEnv).toTypedArray()
+            environment.buildEnvironment(extraEnv, cwd.path).toTypedArray()
         } catch (e: Exception) {
             return FailedHandle(failure("invalid environment: ${e.message}", 126), listener)
         }
@@ -140,13 +140,21 @@ class BusyBoxExecutor(
         private val cancelledFlag = AtomicBoolean(false)
         private val timedOutFlag = AtomicBoolean(false)
         private val finished = AtomicBoolean(false)
-        private val readersDone = CountDownLatch(2)
         private val done = CountDownLatch(1)
         private val lock = Any()
         private val stdoutBuf = StringBuilder()
         private val stderrBuf = StringBuilder()
-        private var totalBytes = 0
-        private var truncated = false
+        // Per-stream caps: the documented limit is "256 KiB per stream", so stdout and
+        // stderr must each be bounded independently rather than sharing one pool.
+        private var stdoutBytes = 0
+        private var stderrBytes = 0
+        private var stdoutTruncated = false
+        private var stderrTruncated = false
+
+        @Volatile
+        private var outThread: Thread? = null
+        @Volatile
+        private var errThread: Thread? = null
 
         @Volatile
         private var result: ExecutionResult? = null
@@ -156,8 +164,8 @@ class BusyBoxExecutor(
 
         fun begin(timeoutMs: Long) {
             listener?.onStart(pid)
-            startThread("ahura-out-$pid") { pump(outStream, StreamKind.STDOUT) }
-            startThread("ahura-err-$pid") { pump(errStream, StreamKind.STDERR) }
+            outThread = startThread("ahura-out-$pid") { pump(outStream, StreamKind.STDOUT) }
+            errThread = startThread("ahura-err-$pid") { pump(errStream, StreamKind.STDERR) }
             if (timeoutMs > 0L) {
                 startThread("ahura-timeout-$pid") {
                     try {
@@ -191,29 +199,29 @@ class BusyBoxExecutor(
                 }
             } catch (_: IOException) {
                 // Stream closed during shutdown.
-            } finally {
-                readersDone.countDown()
             }
         }
 
         private fun emit(kind: StreamKind, text: String) {
             var toSend: String? = null
             synchronized(lock) {
+                val truncated = if (kind == StreamKind.STDOUT) stdoutTruncated else stderrTruncated
                 if (truncated) return
                 val bytes = text.toByteArray(Charsets.UTF_8).size
-                val remaining = maxOutputBytes - totalBytes
+                val used = if (kind == StreamKind.STDOUT) stdoutBytes else stderrBytes
+                val remaining = maxOutputBytes - used
                 if (bytes <= remaining) {
-                    totalBytes += bytes
+                    if (kind == StreamKind.STDOUT) stdoutBytes += bytes else stderrBytes += bytes
                     append(kind, text)
                     toSend = text
                 } else {
                     val kept = takeUtf8Bytes(text, remaining)
                     if (kept.isNotEmpty()) {
-                        totalBytes += kept.toByteArray(Charsets.UTF_8).size
+                        if (kind == StreamKind.STDOUT) stdoutBytes += kept.toByteArray(Charsets.UTF_8).size else stderrBytes += kept.toByteArray(Charsets.UTF_8).size
                         append(kind, kept)
                     }
                     append(kind, TRUNCATION_MARKER)
-                    truncated = true
+                    if (kind == StreamKind.STDOUT) stdoutTruncated = true else stderrTruncated = true
                     toSend = kept + TRUNCATION_MARKER
                 }
             }
@@ -230,17 +238,19 @@ class BusyBoxExecutor(
             // Stop background children of this command, so nothing outlives the call and
             // the pipes close even if a child held them open.
             NativeProcess.killGroup(pid, NativeProcess.SIGKILL)
-            try {
-                readersDone.await(pipeDrainMs, TimeUnit.MILLISECONDS)
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
+            // The children are dead, so all write-ends of the pipes are closed and the pump
+            // threads will hit EOF. Join them so any in-flight output is drained before we
+            // snapshot the buffers; bounded by pipeDrainMs so we never hang on a stuck reader.
+            outThread?.join(pipeDrainMs)
+            errThread?.join(pipeDrainMs)
             closeQuietly(outStream)
             closeQuietly(errStream)
 
             val exitCode = when {
                 timedOutFlag.get() -> TIMEOUT_EXIT_CODE
-                cancelledFlag.get() && exit == 0 -> 130
+                // A user requestCancel() always wins over the raw exit code (a SIGTERM'd process
+                // would otherwise surface as 143 or 0 depending on the race with exit()).
+                cancelledFlag.get() -> CANCEL_EXIT_CODE
                 exit < 0 -> 1
                 else -> exit
             }
@@ -306,6 +316,7 @@ class BusyBoxExecutor(
     companion object {
         const val TIMEOUT_EXIT_CODE = 124
         const val NOT_RUN_EXIT_CODE = 126
+        const val CANCEL_EXIT_CODE = 130
         const val DEFAULT_MAX_OUTPUT_BYTES = 256 * 1024
         /** Appended to a stream when [maxOutputBytes] is reached. */
         const val TRUNCATION_MARKER = "\n[ahura: output truncated]\n"
@@ -313,10 +324,11 @@ class BusyBoxExecutor(
         private fun failure(message: String, exitCode: Int): ExecutionResult =
             ExecutionResult(stdout = "", stderr = message + "\n", exitCode = exitCode, duration = 0L, success = false)
 
-        private fun startThread(name: String, body: () -> Unit) {
+        private fun startThread(name: String, body: () -> Unit): Thread {
             val thread = Thread(body, name)
             thread.isDaemon = false
             thread.start()
+            return thread
         }
 
         private fun closeQuietly(stream: InputStream) {

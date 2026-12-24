@@ -98,15 +98,17 @@ class EnvironmentManager(
     /**
      * Environment for child processes. The app's own environment is NOT inherited, so no
      * Android internals leak into commands. [extra] is applied last and can override values.
+     * [workingDirectory] (the resolved cwd the child will chdir into) fixes `$PWD` so programs
+     * that trust `getenv("PWD")` see the real directory instead of a stale workspace root.
      *
      * @throws IllegalArgumentException for malformed names or values (contains '=' or NUL)
      */
-    fun buildEnvironment(extra: Map<String, String>?): List<String> {
+    fun buildEnvironment(extra: Map<String, String>?, workingDirectory: String? = null): List<String> {
         val env = LinkedHashMap<String, String>()
         val root = workspaceDir.absolutePath
         env["PATH"] = binDir.absolutePath
         env["HOME"] = root
-        env["PWD"] = root
+        env["PWD"] = workingDirectory ?: root
         env["TMPDIR"] = tmpDir.absolutePath
         env["SHELL"] = File(binDir, "sh").absolutePath
         env["TERM"] = "dumb"

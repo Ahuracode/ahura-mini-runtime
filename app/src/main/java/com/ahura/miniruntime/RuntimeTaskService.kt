@@ -13,6 +13,7 @@ import com.ahura.miniruntime.executor.StreamKind
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.jvm.Volatile
 
 /**
  * Foreground service for a long-running command started from the UI.
@@ -29,6 +30,10 @@ import java.util.concurrent.Executors
 class RuntimeTaskService : Service() {
 
     private lateinit var workers: ExecutorService
+
+    /** Highest [startId] delivered so far; used to leave the service in foreground only for the newest task. */
+    @Volatile
+    private var lastStartId = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -51,12 +56,20 @@ class RuntimeTaskService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        lastStartId = startId
         workers.execute { runTask(script, timeoutMs, startId) }
         return START_NOT_STICKY
     }
 
     private fun runTask(script: String, timeoutMs: Long, startId: Int) {
         val manager = RuntimeManager.get(applicationContext)
+        if (manager.initError != null) {
+            // Runtime is broken on this device; surface the reason instead of a confusing error result.
+            notify(buildNotification("Ahura task failed", manager.initError, false))
+            stopForeground(STOP_FOREGROUND_DETACH)
+            stopSelf(startId)
+            return
+        }
         val tail = StringBuilder()
         var lastNotify = 0L
         try {
@@ -93,7 +106,9 @@ class RuntimeTaskService : Service() {
         } catch (t: Throwable) {
             notify(buildNotification("Ahura task failed", t.message ?: t.javaClass.simpleName, false))
         } finally {
-            stopForeground(STOP_FOREGROUND_DETACH)
+            // Only drop the foreground notification when no newer task has been delivered,
+            // otherwise we'd strip it while a queued successor is about to run.
+            if (startId == lastStartId) stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf(startId)
         }
     }

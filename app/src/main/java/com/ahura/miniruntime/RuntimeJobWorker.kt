@@ -26,6 +26,9 @@ class RuntimeJobWorker(context: Context, params: WorkerParameters) : Worker(cont
         val script = inputData.getString(KEY_SCRIPT) ?: return Result.failure()
         val timeoutMs = inputData.getLong(KEY_TIMEOUT_MS, 0L)
         val manager = RuntimeManager.get(applicationContext)
+        // The runtime may be broken on this device (e.g. missing native helper). Enqueue as a
+        // retryable failure instead of running a command that can only produce a confusing error.
+        if (manager.initError != null) return Result.retry()
         val result = manager.serviceExecutor.executeShell(script, manager.workspace.path, timeoutMs)
         return try {
             val dir = File(manager.workspace, ".ahura/jobs")

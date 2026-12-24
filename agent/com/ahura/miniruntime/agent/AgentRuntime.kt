@@ -199,11 +199,14 @@ class AgentRuntime(
             val r = workspace.read(args.reqString("path"), offset, limit)
             var text = r.text
             val next = r.nextOffset
+            if (r.resumeByte != null) {
+                // A single line was cut by the byte cap. There is no next line to start from,
+                // so tell the agent how to read the remainder from the raw byte offset.
+                text += "\n\n[Line ${r.startLine} was cut at ${maxToolOutputBytes / 1024}KB. " +
+                    "Its remainder starts at byte ${r.resumeByte}; read it with the bash tool:\n" +
+                    "  dd if='$path' bs=1 skip=${r.resumeByte} status=none\n]"
+            }
             when {
-                next == null && r.truncated -> {
-                    // The single line was longer than the byte limit.
-                    text += "\n\n[Line ${r.startLine} was cut at ${maxToolOutputBytes / 1024}KB. Use offset=${r.startLine + 1} to continue.]"
-                }
                 next != null && limit != null -> {
                     text += "\n\n[${r.totalLines - r.endLine} more lines in file. Use offset=$next to continue.]"
                 }

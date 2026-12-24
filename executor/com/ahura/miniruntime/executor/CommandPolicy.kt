@@ -83,7 +83,9 @@ class CommandPolicy(private val workspaceDir: File) {
 
     private fun assessDestructive(tokens: List<String>, reasons: MutableSet<String>) {
         for ((index, token) in tokens.withIndex()) {
-            val name = token.substringAfterLast('/')
+            // The shell strips backslashes before exec (`\rm` runs `rm`, and so does `r\m`), so
+            // compare the effective name with escapes removed to avoid a trivial bypass.
+            val name = unescapedName(token)
             when (name) {
                 "rm" -> {
                     val args = argumentsOf(tokens, index)
@@ -104,7 +106,7 @@ class CommandPolicy(private val workspaceDir: File) {
                     if (args.any { it == "-delete" }) reasons.add("find with -delete")
                     if (args.any { it == "-exec" || it == "-execdir" || it == "-ok" }) reasons.add("find with -exec")
                 }
-                "xargs" -> if (argumentsOf(tokens, index).any { it.substringAfterLast('/') == "rm" }) {
+                "xargs" -> if (argumentsOf(tokens, index).any { unescapedName(it) == "rm" }) {
                     reasons.add("xargs rm")
                 }
                 "kill", "killall", "pkill", "reboot", "poweroff", "halt" -> reasons.add("uses $name, which affects processes or the device")
@@ -123,6 +125,9 @@ class CommandPolicy(private val workspaceDir: File) {
         }
         return out
     }
+
+    /** Effective command name as the shell sees it: after the last '/', with backslash escapes removed. */
+    private fun unescapedName(token: String): String = token.substringAfterLast('/').replace("\\", "")
 
     private fun normalize(file: File): String {
         val path = file.toPath().normalize().toString()

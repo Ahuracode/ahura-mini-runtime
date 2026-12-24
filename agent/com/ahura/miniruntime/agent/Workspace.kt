@@ -11,6 +11,8 @@ data class ReadResult(
     val totalLines: Int,
     val truncated: Boolean,
     val nextOffset: Int?,
+    /** Byte offset where the cut line's remainder starts (when a single line exceeded the byte cap). */
+    val resumeByte: Long? = null,
 )
 
 /** One exact-text replacement for [Workspace.edit]. */
@@ -99,9 +101,13 @@ class Workspace(root: File) {
         }
         val body = partialLine ?: lines.subList(start - 1, end).joinToString("\n")
         val nextOffset = if (end < total) end + 1 else null
+        // Byte position where the first returned line begins in the file. Needed so the rest
+        // of a single line that was cut by the byte cap can still be recovered.
+        val lineStartByte = (0 until start - 1).fold(0L) { acc, i -> acc + lines[i].toByteArray(Charsets.UTF_8).size + 1 }
+        val resumeByte = if (partialLine != null) lineStartByte + partialLine.toByteArray(Charsets.UTF_8).size.toLong() else null
         // "truncated" means: the file has more content that this read did not return.
         val truncated = nextOffset != null || partialLine != null
-        return ReadResult(body, start, end, total, truncated, nextOffset)
+        return ReadResult(body, start, end, total, truncated, nextOffset, resumeByte)
     }
 
     companion object {
